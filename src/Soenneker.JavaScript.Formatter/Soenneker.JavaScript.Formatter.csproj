@@ -45,8 +45,8 @@
 
     <ItemGroup>
         <PackageReference Include="Acornima.Extras" Version="1.9.2" />
-        <PackageReference Include="Soenneker.Utils.Directory" Version="11.0.999" />
-        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2364" />
+        <PackageReference Include="Soenneker.Utils.Directory" Version="11.0.1000" />
+        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2366" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.139" />
