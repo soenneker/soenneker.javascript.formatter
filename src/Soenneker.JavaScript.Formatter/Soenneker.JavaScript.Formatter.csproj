@@ -44,11 +44,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Acornima.Extras" Version="1.9.3" />
-        <PackageReference Include="Soenneker.Utils.Directory" Version="11.0.1008" />
-        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2385" />
+        <PackageReference Include="Acornima.Extras" Version="1.9.4" />
+        <PackageReference Include="Soenneker.Utils.Directory" Version="11.0.1010" />
+        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2389" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.140" />
+        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.141" />
     </ItemGroup>
 </Project>
