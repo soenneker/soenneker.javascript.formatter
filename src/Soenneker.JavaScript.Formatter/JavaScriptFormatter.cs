@@ -125,16 +125,24 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         return jsFiles;
     }
 
-    private static async ValueTask<string> Process(string? javaScript, bool pretty, CancellationToken cancellationToken)
+    private static ValueTask<string> Process(string? javaScript, bool pretty, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        if (cancellationToken.IsCancellationRequested)
+            return ValueTask.FromCanceled<string>(cancellationToken);
 
         if (javaScript.IsNullOrWhiteSpace())
-            return string.Empty;
+            return new ValueTask<string>(string.Empty);
 
-        string input = StripBom(javaScript);
-        Program program = ParseProgram(input);
-        return await Serialize(program, pretty).NoSync();
+        try
+        {
+            string input = StripBom(javaScript);
+            Program program = ParseProgram(input);
+            return new ValueTask<string>(Serialize(program, pretty, input.Length));
+        }
+        catch (Exception error)
+        {
+            return ValueTask.FromException<string>(error);
+        }
     }
 
     private static Program ParseProgram(string input)
@@ -161,11 +169,11 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         }
     }
 
-    private static async ValueTask<string> Serialize(Program program, bool pretty)
+    private static string Serialize(Program program, bool pretty, int inputLength)
     {
-        var builder = new StringBuilder(256);
+        var builder = new StringBuilder(Math.Clamp(inputLength, 256, 32768));
 
-        await using var writer = new StringWriter(builder, CultureInfo.InvariantCulture);
+        using var writer = new StringWriter(builder, CultureInfo.InvariantCulture);
 
         JavaScriptTextWriter textWriter = pretty
             ? new KnRJavaScriptTextFormatter(writer, _prettyFormatterOptions)
