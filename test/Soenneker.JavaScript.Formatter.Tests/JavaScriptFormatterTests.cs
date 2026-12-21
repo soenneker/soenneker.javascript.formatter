@@ -23,6 +23,18 @@ public sealed class JavaScriptFormatterTests : HostedUnitTest
     }
 
     [Test]
+    public async Task Formatting_concurrently_keeps_outputs_separate()
+    {
+        await Parallel.ForAsync(0, 100, async (index, token) =>
+        {
+            string source = $"const value{index}={index};";
+            string formatted = await _util.PrettyPrint(source, token);
+            string normalized = await _util.Normalize(formatted, token);
+            normalized.Should().Be($"const value{index}={index}");
+        });
+    }
+
+    [Test]
     public async ValueTask PrettyPrint_should_format_script(CancellationToken cancellationToken)
     {
         const string source = "function test(){const value={a:1,b:2};if(value.a){return value.b+1;}return 0;}";

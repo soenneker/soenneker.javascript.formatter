@@ -171,12 +171,19 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         }
     }
 
+    private static StringBuilder? _cachedBuilder;
+    private const int _maxCachedCapacity = 8192;
+
     private static string Serialize(Program program, bool pretty, int inputLength)
     {
         int capacity = Math.Min(inputLength, 32768);
         if (pretty && capacity < 32768)
             capacity = Math.Min(capacity + capacity / 2, 32768);
-        var builder = new StringBuilder(Math.Max(64, capacity));
+        StringBuilder? builder = capacity <= _maxCachedCapacity ? Interlocked.Exchange(ref _cachedBuilder, null) : null;
+        if (builder is null)
+            builder = new StringBuilder(Math.Max(64, capacity));
+        else
+            builder.EnsureCapacity(capacity);
 
         using var writer = new StringWriter(builder, CultureInfo.InvariantCulture);
 
@@ -188,7 +195,11 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         converter.Convert(program);
         textWriter.Finish();
 
-        return TrimTrailingLineEndings(builder);
+        string result = TrimTrailingLineEndings(builder);
+        if (builder.Capacity <= _maxCachedCapacity)
+            Interlocked.CompareExchange(ref _cachedBuilder, builder.Clear(), null);
+
+        return result;
     }
 
     private static readonly SearchValues<string> _moduleMarkers =
