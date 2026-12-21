@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -116,6 +117,7 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         List<string> mjsFiles = await _directoryUtil.GetFilesByExtension(directoryPath, ".mjs", recursive, cancellationToken).NoSync();
         List<string> cjsFiles = await _directoryUtil.GetFilesByExtension(directoryPath, ".cjs", recursive, cancellationToken).NoSync();
 
+        jsFiles.EnsureCapacity(jsFiles.Count + mjsFiles.Count + cjsFiles.Count);
         if (mjsFiles.Count > 0)
             jsFiles.AddRange(mjsFiles);
 
@@ -171,7 +173,10 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
 
     private static string Serialize(Program program, bool pretty, int inputLength)
     {
-        var builder = new StringBuilder(Math.Clamp(inputLength, 256, 32768));
+        int capacity = Math.Min(inputLength, 32768);
+        if (pretty && capacity < 32768)
+            capacity = Math.Min(capacity + capacity / 2, 32768);
+        var builder = new StringBuilder(Math.Max(64, capacity));
 
         using var writer = new StringWriter(builder, CultureInfo.InvariantCulture);
 
@@ -186,11 +191,10 @@ public sealed class JavaScriptFormatter : IJavaScriptFormatter
         return TrimTrailingLineEndings(builder);
     }
 
-    private static bool LooksLikeModule(string javaScript)
-    {
-        return javaScript.Contains("export ", StringComparison.Ordinal) || javaScript.Contains("import ", StringComparison.Ordinal) ||
-               javaScript.Contains("import{", StringComparison.Ordinal) || javaScript.Contains("import*", StringComparison.Ordinal);
-    }
+    private static readonly SearchValues<string> _moduleMarkers =
+        SearchValues.Create(["export ", "import ", "import{", "import*"], StringComparison.Ordinal);
+
+    private static bool LooksLikeModule(string javaScript) => javaScript.AsSpan().ContainsAny(_moduleMarkers);
 
     private static string StripBom(string value)
     {
