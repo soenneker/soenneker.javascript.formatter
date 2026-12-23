@@ -1,3 +1,4 @@
+using Soenneker.Utils.Directory.Abstract;
 using Soenneker.Utils.File.Abstract;
 using System;
 using System.IO;
@@ -66,7 +67,7 @@ public sealed class JavaScriptFormatterTests : HostedUnitTest
     public async ValueTask SavePrettyPrintedFile_should_write_destination_file(CancellationToken cancellationToken)
     {
         string directory = Path.Combine(Path.GetTempPath(), $"soenneker-js-formatter-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
+        await Resolve<IDirectoryUtil>(true).Create(directory, cancellationToken: cancellationToken);
 
         try
         {
@@ -84,7 +85,7 @@ public sealed class JavaScriptFormatterTests : HostedUnitTest
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            await Resolve<IDirectoryUtil>(true).Delete(directory);
         }
     }
 }
